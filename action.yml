@@ -1,0 +1,61 @@
+version: 1
+id: page-preprocessing
+name: Page Preprocessing
+description: Detects pages that are upside down or on their side and flattens curved pages with PaddleOCR's orientation and unwarping models.
+info: |
+  Orientation writes the correction to the page orientation in the PAGE XML. The image and existing annotations stay as they are, and the editor shows the page upright. Layout and OCR Actions still receive the image as it is stored.
+  Unwarping overwrites the "original" image with the flattened one. LAREX keeps no copy of the previous image, and other image variants keep the old geometry. Pages that already have annotations fail, because their coordinates would no longer line up. Select the "original" image and run this Action before any other.
+tags:
+  - Preprocessing
+  - Image
+  - PaddleOCR
+targets:
+  - PAGE
+
+endpoint:
+  url: https://larex.example.org/page-preprocessing/dispatch
+  healthUrl: https://larex.example.org/page-preprocessing/health
+  preflightUrl: https://larex.example.org/page-preprocessing/preflight
+  timeoutSeconds: 30
+  auth:
+    type: hmac
+    secretRef: page-preprocessing-v1
+
+access:
+  execute: CURATOR
+
+locking:
+  mode: PAGES
+
+inputs:
+  images:
+    level: required
+    preferredImageType: COLOR
+  xml:
+    level: required
+
+outputs:
+  xml:
+    enabled: true
+    overwrites:
+      PAGE: []
+  images:
+    enabled: true
+    variants:
+      - original
+  files:
+    enabled: false
+
+concurrency:
+  maxActiveRuns: 1
+  scope: PROJECT
+
+parameters:
+  orientation:
+    type: boolean
+    default: true
+    description: Detect whether the page is upside down or on its side and write the correction in 90° steps to the page orientation in the PAGE XML.
+  unwarping:
+    type: boolean
+    default: true
+    description: Flatten curved or warped pages with UVDoc and overwrite the original image. Only for pages without annotations. Turn it off for flat scans, since unwarping resamples the whole image.
